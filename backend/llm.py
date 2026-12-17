@@ -1,5 +1,5 @@
 """
-backend/llm.py — LLM answer generation via Groq (llama3-70b).
+backend/llm.py — LLM answer generation via Groq (openai/gpt-oss-120b).
 
 Uses an async generator so app.py can stream tokens to the frontend
 as they arrive, rather than waiting for the full response.
@@ -108,7 +108,7 @@ Question: {query}"""
 
     try:
         stream = await client.chat.completions.create(
-            model="llama-3.3-70b-versatile",
+            model=os.getenv("GROQ_MODEL", "openai/gpt-oss-120b"),
             messages=messages,
             temperature=0.15,       # low = more factual, less creative
             max_tokens=600,

@@ -1,8 +1,9 @@
 {
-  "total_chunks": 10,
+  "total_chunks": 300,
   "by_source": {
+    "arxiv": 290,
     "uk_gov": 10
   },
-  "avg_chunk_words": 333,
-  "total_words": 3336
+  "avg_chunk_words": 185,
+  "total_words": 55611
 }
