@@ -14,7 +14,7 @@
 
 **Try it now →** (https://grounded-ai-assistant-1.onrender.com/ui) "May take ~1 min to wake on first request (free hosting)".
 
-> ⏱ May take ~20s to wake on first request (Railway free tier sleep mode)
+> ⏱ "May take ~1 min to wake on first request (free hosting)".
 
 
 
