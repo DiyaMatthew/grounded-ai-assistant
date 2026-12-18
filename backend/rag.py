@@ -3,14 +3,13 @@ backend/rag.py — Retrieval-Augmented Generation core.
 
 Responsibilities:
   1. Load corpus.json built by data/build_corpus.py
-  2. Chunk & embed all documents (embeddings are cached to disk after the
-     first run, so restarts on small free-tier hosts are fast)
+  2. Chunk & embed all documents at startup (one-time cost)
   3. Expose a VectorStore.search() method used by app.py
-  4. Provide format helpers for building the LLM context and citations
+  4. Provide a rerank() helper for better result quality
 
 Architecture:
   corpus.json → VectorStore.build()
-             → fastembed / ONNX (all-MiniLM-L6-v2, no PyTorch)
+             → sentence-transformers (all-MiniLM-L6-v2)
              → numpy dot-product similarity search
              → top-k chunks returned with metadata
 
@@ -29,6 +28,7 @@ import time
 from dataclasses import dataclass, field
 from typing import Optional
 
+
 import numpy as np
 from fastembed import TextEmbedding
 
@@ -43,11 +43,11 @@ log = logging.getLogger(__name__)
 
 # ── Config ────────────────────────────────────────────────────────────────────
 
-MODEL_NAME    = "sentence-transformers/all-MiniLM-L6-v2"  # small, fast, strong for semantic search
-MODEL_CACHE   = "models"             # where fastembed stores the ONNX model
-CORPUS_PATH   = "data/corpus.json"
-EMB_PATH      = "data/embeddings.npy"  # cached chunk embeddings (commit this file)
-CHUNK_SIZE    = 400                  # words per chunk
+MODEL_NAME   = "sentence-transformers/all-MiniLM-L6-v2"
+MODEL_CACHE  = "models"
+EMB_PATH     = "data/embeddings.npy"  # 22 MB, fast, strong for semantic search
+CORPUS_PATH  = "data/corpus.json"
+CHUNK_SIZE   = 400                   # words per chunk
 CHUNK_OVERLAP = 60                   # word overlap between consecutive chunks
 DEFAULT_TOP_K = 3                    # chunks returned per query
 
@@ -91,8 +91,8 @@ class SearchResult:
 
 def _clean(text: str) -> str:
     """Normalise whitespace and remove common artefacts."""
-    text = text.replace("\u00a0", " ")     # non-breaking spaces
     text = re.sub(r"\s+", " ", text)
+    text = text.replace("\u00a0", " ")     # non-breaking spaces
     return text.strip()
 
 
@@ -138,7 +138,7 @@ class VectorStore:
         self.corpus_path = corpus_path
         self.chunks:     list[Chunk]    = []
         self.embeddings: Optional[np.ndarray] = None
-        self._model:     Optional[TextEmbedding] = None
+        self._model:     Optional[SentenceTransformer] = None
         self._ready = False
 
     # ── Public API ─────────────────────────────────────────────────────────
@@ -146,14 +146,10 @@ class VectorStore:
     def build(self) -> None:
         """
         Load corpus → chunk → embed. Called once at app startup.
-
-        On the first run the chunk embeddings are computed and saved to
-        EMB_PATH. On later runs they are loaded from disk (if the chunk
-        count still matches), which makes startup fast on low-resource hosts.
-        Delete data/embeddings.npy whenever corpus.json changes.
+        Typical time: 30–90 s depending on corpus size and CPU.
         """
         log.info("Loading embedding model: %s", MODEL_NAME)
-        self._model = TextEmbedding(MODEL_NAME, cache_dir=MODEL_CACHE)
+        self._model = SentenceTransformer(MODEL_NAME)
 
         log.info("Reading corpus: %s", self.corpus_path)
         raw_docs = self._load_corpus()
@@ -162,40 +158,20 @@ class VectorStore:
         self.chunks = self._build_chunks(raw_docs)
         log.info("Total chunks: %d", len(self.chunks))
 
-        # Try the on-disk embedding cache first
-        emb_file = pathlib.Path(EMB_PATH)
-        if emb_file.exists():
-            try:
-                cached = np.load(emb_file)
-                if cached.ndim == 2 and cached.shape[0] == len(self.chunks):
-                    log.info("Loaded cached embeddings from %s  shape=%s", emb_file, cached.shape)
-                    self.embeddings = cached.astype("float32")
-                    self._ready = True
-                    return
-                log.warning(
-                    "Cached embeddings (%s) don't match corpus (%d chunks); re-embedding",
-                    getattr(cached, "shape", None),
-                    len(self.chunks),
-                )
-            except Exception as exc:  # corrupt / unreadable cache
-                log.warning("Could not read %s (%s); re-embedding", emb_file, exc)
-
-        log.info("Embedding chunks (one-time cost, then cached) …")
+        log.info("Embedding chunks (this takes ~30–60 s on first run) …")
         t0 = time.time()
-        self.embeddings = self._embed([c.text for c in self.chunks])
+        texts = [c.text for c in self.chunks]
+        self.embeddings = self._model.encode(
+            texts,
+            batch_size=64,
+            show_progress_bar=True,
+            normalize_embeddings=True,   # unit vectors → dot product == cosine
+        )
         log.info(
             "Embeddings built in %.1f s  shape=%s",
             time.time() - t0,
             self.embeddings.shape,
         )
-
-        try:
-            emb_file.parent.mkdir(parents=True, exist_ok=True)
-            np.save(emb_file, self.embeddings)
-            log.info("Saved embedding cache to %s", emb_file)
-        except Exception as exc:  # read-only filesystem etc. — not fatal
-            log.warning("Could not save embedding cache (%s)", exc)
-
         self._ready = True
 
     def search(
@@ -224,10 +200,13 @@ class VectorStore:
             return []
 
         # Embed the query (normalised so dot product == cosine similarity)
-        q_emb = self._embed([_clean(query)])        # shape: (1, dim)
+        q_emb = self._model.encode(
+            [_clean(query)],
+            normalize_embeddings=True,
+        )                                           # shape: (1, dim)
 
         # Dot product against all chunk embeddings
-        scores: np.ndarray = (self.embeddings @ q_emb.T).reshape(-1)  # (N,)
+        scores: np.ndarray = (self.embeddings @ q_emb.T).squeeze()  # (N,)
 
         # Get indices of top-k scores above threshold
         candidate_idx = np.where(scores >= min_score)[0]
@@ -264,19 +243,6 @@ class VectorStore:
         }
 
     # ── Private helpers ────────────────────────────────────────────────────
-
-    def _embed(self, texts: list[str], batch_size: int = 16) -> np.ndarray:
-        """
-        Embed a list of texts and return L2-normalised float32 vectors
-        (so dot product == cosine similarity).
-        """
-        vecs = np.array(
-            list(self._model.embed(texts, batch_size=batch_size)),
-            dtype="float32",
-        )
-        norms = np.linalg.norm(vecs, axis=1, keepdims=True)
-        norms[norms == 0] = 1.0           # avoid division by zero
-        return vecs / norms
 
     def _load_corpus(self) -> list[dict]:
         path = pathlib.Path(self.corpus_path)
