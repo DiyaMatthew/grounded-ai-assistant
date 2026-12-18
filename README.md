@@ -12,7 +12,7 @@
 
 ## 🚀 Live Demo
 
-**Try it now →** [grounded-ai-assistant-production.up.railway.app/ui](https://grounded-ai-assistant-production.up.railway.app/ui)
+**Try it now →** (https://grounded-ai-assistant-1.onrender.com/ui) "may take ~1 min to wake on first request (free hosting)".
 
 > ⏱ May take ~20s to wake on first request (Railway free tier sleep mode)
 
@@ -108,7 +108,7 @@ Built with `python data/build_corpus.py`. Corpus is pre-built and committed — 
 - `FastAPI` — async Python web framework
 - `sentence-transformers` — `all-MiniLM-L6-v2` for dense embeddings
 - `numpy` — cosine similarity search (in-memory vector store)
-- `Groq` — LLM inference (`llama-3.1-8b-instant`)
+- `Groq` — LLM inference (`openai/gpt-oss-120b`)
 - `Server-Sent Events` — real-time token streaming
 
 **Data Ingestion**
@@ -122,7 +122,7 @@ Built with `python data/build_corpus.py`. Corpus is pre-built and committed — 
 - Session-aware follow-up suggestions
 
 **Infrastructure**
-- Railway (production deployment)
+- Render (production deployment)
 - Environment variable secrets management
 - CPU-only PyTorch for sub-4GB image size
 
