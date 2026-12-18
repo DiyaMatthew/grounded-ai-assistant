@@ -12,7 +12,7 @@
 
 ## 🚀 Live Demo
 
-**Try it now →** (https://grounded-ai-assistant-1.onrender.com/ui) "May take ~1 min to wake on first request (free hosting)".
+**Try it now →** (https://grounded-ai-assistant-1.onrender.com/ui) 
 
 > ⏱ "May take ~1 min to wake on first request (free hosting)".
 
