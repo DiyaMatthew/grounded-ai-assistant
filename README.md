@@ -15,11 +15,13 @@
 **Try it now →** (https://grounded-ai-assistant-1.onrender.com/ui) "May take ~1 min to wake on first request (free hosting)".
 
 > ⏱ "May take ~1 min to wake on first request (free hosting)".
->
-> 
-> <img width="1189" height="884" alt="Screenshot 2026-12-18 at 12 26 58" src="https://github.com/user-attachments/assets/12857336-b2d7-4e3b-99f9-60d657fe74de" />
+
 
 <img width="1196" height="884" alt="Screenshot 2026-12-18 at 12 27 13" src="https://github.com/user-attachments/assets/27d2c7ca-46e3-4f4a-9fbb-a8f9aad73aaa" />
+
+> <img width="1189" height="884" alt="Screenshot 2026-12-18 at 12 26 58" src="https://github.com/user-attachments/assets/12857336-b2d7-4e3b-99f9-60d657fe74de" />
+
+
 
 
 
