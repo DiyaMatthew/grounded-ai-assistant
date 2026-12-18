@@ -28,7 +28,7 @@ from backend.llm import stream_answer
 
 from fastapi.staticfiles import StaticFiles
 from fastapi.responses import FileResponse
-
+from fastapi.responses import RedirectResponse
 load_dotenv()
 log = logging.getLogger(__name__)
 
@@ -67,9 +67,9 @@ app.add_middleware(
 async def serve_ui():
     return FileResponse("frontend/index.html")
 
-@app.get("/")
+@app.get("/", include_in_schema=False)
 async def root():
-    return {"status": "ok", "message": "AI Semantic Search API v2"}
+    return RedirectResponse(url="/ui")
 
 
 @app.get("/health")
