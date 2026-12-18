@@ -22,19 +22,6 @@
 > <img width="1189" height="884" alt="Screenshot 2026-12-18 at 12 26 58" src="https://github.com/user-attachments/assets/12857336-b2d7-4e3b-99f9-60d657fe74de" />
 
 
-
-
-
-
-
-
-<img width="1640" height="934" alt="Screenshot 2026-04-23 at 12 06 38" src="https://github.com/user-attachments/assets/e67e6fcb-e45a-4fcd-bbcd-372d7ebe85a4" />
-<img width="1637" height="932" alt="Screenshot 2026-04-23 at 13 25 16" src="https://github.com/user-attachments/assets/2792bd5a-3941-4655-a05a-8f0b2109929c" />
-
-
-
-
-
 ---
 
 ## 🧠 What This Project Demonstrates
